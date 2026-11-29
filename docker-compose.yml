@@ -1,0 +1,71 @@
+name: ast-auto
+x-app: &app
+  build: .
+  env_file: .env
+  environment:
+    PYTHONPATH: /app/backend:/app/bot
+  volumes:
+    - documents:/data/documents
+  restart: on-failure
+services:
+  postgres:
+    image: postgres:16-bookworm
+    env_file: .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: on-failure
+  redis:
+    image: redis:7-bookworm
+    command: [redis-server, --appendonly, 'yes']
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: on-failure
+  bootstrap:
+    <<: *app
+    restart: 'no'
+    command: [sh, -ec, 'uv run --no-sync alembic upgrade head && uv run --no-sync python -m app.bootstrap']
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  backend:
+    <<: *app
+    ports:
+      - '127.0.0.1:8000:8000'
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, uv, run, --no-sync, python, -c, 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/ready", timeout=3)']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+  worker:
+    <<: *app
+    command: [uv, run, --no-sync, celery, -A, 'app.tasks.celery_app:celery_app', worker, --loglevel=info]
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+  bot:
+    <<: *app
+    profiles: [telegram]
+    command: [uv, run, --no-sync, python, -m, telegram_bot]
+    depends_on:
+      backend:
+        condition: service_healthy
+volumes:
+  postgres_data:
+  redis_data:
+  documents:

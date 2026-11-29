@@ -1,0 +1,39 @@
+{
+  "ads": [
+    {
+      "mobileAdId": 123456789,
+      "make": {
+        "key": "BMW"
+      },
+      "model": {
+        "key": "X5"
+      },
+      "modelDescription": "BMW X5 xDrive30d",
+      "firstRegistration": "202203",
+      "mileage": 42000,
+      "fuel": {
+        "key": "DIESEL"
+      },
+      "gearbox": {
+        "key": "AUTOMATIC_GEAR"
+      },
+      "cubicCapacity": 2993,
+      "power": 183,
+      "price": {
+        "consumerPriceGross": "43990.50",
+        "currency": {
+          "key": "EUR"
+        }
+      },
+      "seller": {
+        "address": {
+          "country": {
+            "key": "DE"
+          }
+        }
+      },
+      "plainTextDescription": "Seller description, not verified",
+      "modificationDate": "2026-11-24T09:00:00Z"
+    }
+  ]
+}

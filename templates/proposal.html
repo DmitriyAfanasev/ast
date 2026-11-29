@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>AST Auto - предложение</title>
+<style>
+@page { size: A4; margin: 12mm; @bottom-right { content: counter(page); font-size: 9pt; color: #65758a; } }
+body { font-family: "DejaVu Sans", sans-serif; font-size: 9pt; color: #213247; line-height: 1.3; }
+h1 { font-size: 21pt; margin: 3mm 0 1mm; } h2 { font-size: 13pt; margin: 3mm 0 1mm; }
+.brand { color: #176b87; font-size: 14pt; font-weight: bold; } .muted { color: #627286; font-size: 9pt; }
+.notice { padding: 2mm; background: #fff1d6; border-left: 3px solid #dc9c33; margin: 3mm 0; }
+.photo { width: 100%; height: 25mm; object-fit: contain; background: #edf2f7; }
+.listing-photo { height: 36mm; }
+table { border-collapse: collapse; width: 100%; } td { padding: 1mm 1mm; border-bottom: 1px solid #e0e6ed; }
+td:last-child { text-align: right; } tr { break-inside: avoid; } .total { font-weight: bold; font-size: 14pt; }
+.url, .description { overflow-wrap: anywhere; } .footer { margin-top: 5mm; border-top: 2px solid #176b87; padding-top: 3mm; }
+ul { padding-left: 5mm; } .section { break-inside: avoid; }
+</style></head><body>
+<div class="brand">AST AUTO</div><div class="muted">Коммерческое предложение / версия {{ version }} / {{ calculation.calculated_at.strftime('%Y-%m-%d') }}</div>
+<h1>{{ listing.brand }} {{ listing.model }}{% if listing.year %} · {{ listing.year }}{% endif %}</h1>
+<div class="notice"><b>ДЕМОНСТРАЦИОННЫЙ РАСЧЕТ</b><br>Действительно 24 часа, до {{ valid_until.strftime("%Y-%m-%d %H:%M %Z") }}.<br>Тарифы и курсы условные. Итог требует подтверждения менеджером. {% if listing.demonstration %}Автомобиль вымышленный и не предлагается к продаже.{% endif %}</div>
+<img class="photo{% if has_photo %} listing-photo{% endif %}" src="{{ image_url }}" alt="Автомобиль">
+<div class="muted">{% if has_photo %}Фото из объявления{% else %}Фото объявления недоступно{% endif %}</div>
+<table><tr><td>Страна / источник</td><td>{{ listing.country }} / {{ listing.source }}</td></tr>
+<tr><td>Пробег</td><td>{{ listing.mileage_km if listing.mileage_km is not none else 'Не указан' }} км</td></tr>
+<tr><td>Двигатель / мощность</td><td>{{ listing.engine_volume_cm3 or 'Не указан' }} см³ / {{ listing.power_hp or 'Не указана' }} л.с.</td></tr>
+<tr><td>Топливо / КПП / цвет</td><td>{{ {'diesel': 'Дизель', 'petrol': 'Бензин', 'electric': 'Электро', 'hybrid': 'Гибрид'}.get(listing.fuel_type, listing.fuel_type or '-') }} / {{ {'automatic': 'Автомат', 'manual': 'Механика', 'cvt': 'Вариатор', 'robot': 'Робот'}.get(listing.transmission, listing.transmission or '-') }} / {{ {'black': 'Черный', 'white': 'Белый', 'grey': 'Серый', 'silver': 'Серебристый', 'blue': 'Синий', 'red': 'Красный'}.get(listing.color, listing.color or '-') }}</td></tr>
+<tr><td>Цена продавца</td><td>{{ listing.price }} {{ listing.currency }}</td></tr>
+<tr><td>VIN</td><td>{{ listing.vin or 'Не подтвержден' }}</td></tr></table>
+<h2>Стоимость под ключ · {{ calculation.currency }}</h2><table>
+{% for line in calculation.lines %}<tr><td>{{ line.label }}</td><td>{{ '{:,.2f}'.format(line.amount) }}</td></tr>{% endfor %}
+<tr class="total"><td>Итого, ориентировочно</td><td>{{ '{:,.2f}'.format(calculation.total_rub) }} RUB</td></tr></table>
+<div class="section"><h2>Допущения и проверка</h2>
+<div class="muted">Маршрут: {{ listing.country }} → {{ destination_country }}, {{ destination_city }}.
+Политика: {{ policy_version }}. Дата демонстрационного курса: {{ rate_date }}.<br>Курс {{ calculation.assumptions.source_currency }} / RUB: {{ calculation.assumptions.exchange_rate }}. {{ calculation.assumptions.policy.rate_source }}</div>
+<ul>{% for warning in calculation.warnings %}<li>{{ warning }}</li>{% endfor %}</ul></div>
+{% if listing.description_ru %}<h2>Описание</h2><p class="description">{{ listing.description_ru }}</p>{% endif %}
+<div class="section"><div class="muted url">Источник: {{ listing.source_url or 'Демонстрационные данные / ручной ввод' }}<br>Получено: {{ listing.fetched_at.isoformat() }} · Актуальность: {{ listing.freshness }}</div>
+<div class="footer">{{ company_contact }}</div></div>
+</body></html>
